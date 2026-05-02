@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refresh Hour</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'serif'],
+                    },
+                    colors: {
+                        warmBg: '#f5f5f0',
+                        olive: '#5A5A40',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f5f5f0; }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen text-stone-800 font-sans">
+
+    <header class="p-8 md:p-12 max-w-4xl mx-auto flex justify-between items-end">
+        <div>
+            <h1 class="font-serif text-4xl md:text-5xl font-light tracking-tight text-olive">Refresh Hour</h1>
+            <p class="mt-2 text-stone-500 font-serif italic text-lg leading-relaxed">
+                暇な一時間を、もっと心地よいリフレッシュに。
+            </p>
+        </div>
+        <div class="flex gap-4 mb-1">
+            <button id="btn-favorites-toggle" class="p-3 rounded-full border border-stone-200 bg-white hover:bg-stone-50 transition-colors">
+                <i data-lucide="heart" class="w-5 h-5"></i>
+            </button>
+            <button id="btn-history-toggle" class="p-3 rounded-full border border-stone-200 bg-white hover:bg-stone-50 transition-colors">
+                <i data-lucide="history" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-8 pb-20">
+        <!-- Start Screen -->
+        <div id="screen-start" class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="mb-12 flex flex-wrap justify-center gap-3" id="category-filters">
+                <button data-cat="all" class="cat-btn px-6 py-2 rounded-full border text-sm transition-all bg-olive text-white border-olive">すべて</button>
+                <button data-cat="physical" class="cat-btn px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-olive/50">身体</button>
+                <button data-cat="mental" class="cat-btn px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-olive/50">心</button>
+                <button data-cat="creative" class="cat-btn px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-olive/50">感性</button>
+                <button data-cat="environment" class="cat-btn px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-olive/50">環境</button>
+            </div>
+            <button id="btn-suggest" class="group flex items-center gap-4 bg-olive text-white px-10 py-6 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 active:scale-95">
+                <i data-lucide="refresh-ccw" class="w-8 h-8"></i>
+                <span class="text-2xl font-serif tracking-wide">リフレッシュを提案してもらう</span>
+            </button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="screen-result" class="hidden fade-in bg-white rounded-[40px] p-12 md:p-20 shadow-sm border border-stone-100 flex flex-col items-center text-center relative overflow-hidden">
+            <div class="absolute top-8 left-8 flex items-center gap-2 text-stone-400">
+                <span id="result-category-icon"></span>
+                <span id="result-category-label" class="text-xs uppercase tracking-widest font-semibold"></span>
+            </div>
+            
+            <button id="btn-fav-action" class="absolute top-8 right-8 text-stone-300 hover:text-red-400 transition-colors">
+                <i data-lucide="heart" id="icon-fav" class="w-8 h-8"></i>
+            </button>
+
+            <div class="flex flex-col items-center gap-8 mb-12">
+                <div class="flex items-center gap-2 text-olive font-serif border border-olive/20 px-4 py-1 rounded-full text-sm">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    目安：<span id="result-duration"></span>
+                </div>
+                <h2 id="result-text" class="text-2xl md:text-4xl font-serif text-stone-800 leading-tight"></h2>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6 w-full max-w-sm">
+                <button id="btn-suggest-again" class="flex-1 bg-olive text-white px-8 py-4 rounded-full font-serif text-xl shadow-lg hover:bg-olive/90 transition-all">次へ</button>
+                <button id="btn-back" class="flex-1 bg-stone-100 text-stone-600 px-8 py-4 rounded-full font-serif text-xl hover:bg-stone-200 transition-all">完了</button>
+            </div>
+        </div>
+
+        <!-- List Screens (History/Favorites) -->
+        <div id="screen-list" class="hidden fade-in bg-white rounded-3xl p-8 border border-stone-100">
+            <div class="flex justify-between items-center mb-8">
+                <h3 id="list-title" class="font-serif text-2xl flex items-center gap-2"></h3>
+                <button id="btn-list-close" class="text-stone-400 hover:text-stone-600 transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="list-content" class="space-y-4"></div>
+        </div>
+    </main>
+
+    <footer class="fixed bottom-0 w-full p-6 text-center text-[10px] text-stone-400 uppercase tracking-[0.2em] pointer-events-none">
+        Refresh Hour &copy; 2026 &mdash; Stay Mindful
+    </footer>
+
+    <!-- Lucide Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        // --- Data ---
+        const REFRESH_ACTIONS = [
+            { id: '1', text: 'コップ一杯の白湯をゆっくり飲む', category: 'physical', duration: '5分' },
+            { id: '2', text: '10分間だけ近所を散歩する', category: 'physical', duration: '10分' },
+            { id: '3', text: '目を閉じて深呼吸を10回する', category: 'mental', duration: '3分' },
+            { id: '4', text: '好きな曲を3曲続けて聴く', category: 'mental', duration: '12分' },
+            { id: '5', text: 'デスク周りのゴミを捨てる', category: 'environment', duration: '5分' },
+            { id: '6', text: '肩甲骨を大きく回すストレッチ', category: 'physical', duration: '3分' },
+            { id: '7', text: 'スマホの通知をオフにして15分読書', category: 'mental', duration: '15分' },
+            { id: '8', text: '温かいタオルを目元に当てる', category: 'physical', duration: '5分' },
+            { id: '9', text: 'いま感じていることをノートに書き出す', category: 'creative', duration: '10分' },
+            { id: '10', text: 'ハーブティーを淹れて香りを愉しむ', category: 'mental', duration: '10分' },
+            { id: '11', text: '窓を全開にして空気を入れ替える', category: 'environment', duration: '2分' },
+            { id: '12', text: '足首を回して血行を良くする', category: 'physical', duration: '3分' },
+            { id: '13', text: 'お気に入りの香水やアロマを嗅ぐ', category: 'mental', duration: '1分' },
+            { id: '14', text: '5分だけスクワットをする', category: 'physical', duration: '5分' },
+            { id: '15', text: '観葉植物に水をあげて観察する', category: 'environment', duration: '5分' },
+            { id: '16', text: '今日あった良かったことを3つ思い出す', category: 'mental', duration: '3分' },
+            { id: '17', text: 'ハンドクリームで丁寧に手をマッサージ', category: 'physical', duration: '5分' },
+            { id: '18', text: 'お気に入りの文房具で落書きをする', category: 'creative', duration: '10分' },
+            { id: '19', text: '座ったまま背筋をぐーっと伸ばす', category: 'physical', duration: '1分' },
+            { id: '20', text: '鏡を見て口角を上げて笑顔を作る', category: 'mental', duration: '1分' },
+            { id: '21', text: '靴を磨いてピカピカにする', category: 'environment', duration: '10分' },
+            { id: '22', text: '冷たい水で顔を洗う', category: 'physical', duration: '2分' },
+            { id: '23', text: '青空をじっと眺める', category: 'mental', duration: '5分' },
+            { id: '24', text: '15分だけ本気の昼寝（パワーナップ）をする', category: 'physical', duration: '15分' },
+            { id: '25', text: '好きな色のペンで一文字ずつ丁寧に文字を書く', category: 'creative', duration: '5分' },
+            { id: '26', text: 'カバンの中身を全部出して整理する', category: 'environment', duration: '15分' },
+            { id: '27', text: '耳を引っ張ったり回したりしてほぐす', category: 'physical', duration: '3分' },
+            { id: '28', text: '瞑想アプリを使って5分間座る', category: 'mental', duration: '5分' },
+            { id: '29', text: 'お気に入りの写真を見返す', category: 'mental', duration: '5分' },
+            { id: '30', text: '喉を鳴らしてうがいをする', category: 'quick', duration: '1分' },
+            { id: '31', text: '遠くの景色をぼーっと眺める', category: 'mental', duration: '5分' },
+            { id: '32', text: '簡単な料理やお菓子作りを計画する', category: 'creative', duration: '10分' },
+            { id: '33', text: '引き出しを一段だけ完璧に片付ける', category: 'environment', duration: '15分' },
+            { id: '34', text: '階段を2往復ダッシュする', category: 'physical', duration: '5分' },
+            { id: '35', text: '大声を出さずに心の中で叫ぶ', category: 'mental', duration: '1分' },
+            { id: '36', text: 'アロマキャンドルに火を灯す', category: 'environment', duration: '2分' },
+            { id: '37', text: 'ラジオ体操の第一だけ全力でやる', category: 'physical', duration: '4分' },
+            { id: '38', text: '感謝したい人を一人思い浮かべる', category: 'mental', duration: '2分' },
+            { id: '39', text: '冷えた炭酸水にレモンを入れて飲む', category: 'physical', duration: '3分' },
+            { id: '40', text: 'スマホの未読メールを整理する', category: 'environment', duration: '10分' },
+            { id: '41', text: '部屋の照明を少し落としてリラックスする', category: 'environment', duration: '1分' },
+            { id: '42', text: '好きな詩や短い言葉を音読する', category: 'creative', duration: '5分' },
+            { id: '43', text: '足を高くして壁に立てかける', category: 'physical', duration: '5分' },
+            { id: '44', text: '爪を丁寧に切り揃える', category: 'physical', duration: '10分' },
+            { id: '45', text: '自分の良いところを一分間褒めちぎる', category: 'mental', duration: '1分' },
+            { id: '46', text: 'スマートフォンの壁紙を変える', category: 'environment', duration: '5分' },
+            { id: '47', text: 'お寺や公園など静かな場所を検索する', category: 'mental', duration: '5分' },
+            { id: '48', text: 'ストレッチポールやボールで背中をほぐす', category: 'physical', duration: '10分' },
+            { id: '49', text: '折り紙を一羽だけ丁寧に折る', category: 'creative', duration: '5分' },
+            { id: '50', text: '「お疲れ様」と自分に声をかけて深呼吸する', category: 'mental', duration: '1分' }
+        ];
+
+        const CATEGORY_LABELS = { physical: '身体', mental: '心', creative: '感性', environment: '環境', quick: 'クイック' };
+        const CATEGORY_ICONS = { physical: 'dumbbell', mental: 'brain', creative: 'sparkles', environment: 'leaf', quick: 'coffee' };
+
+        // --- State ---
+        let currentAction = null;
+        let activeCategory = 'all';
+        let favorites = JSON.parse(localStorage.getItem('ref-favs') || '[]');
+        let history = JSON.parse(localStorage.getItem('ref-hist') || '[]');
+
+        // --- DOM Elements ---
+        const elements = {
+            screens: {
+                start: document.getElementById('screen-start'),
+                result: document.getElementById('screen-result'),
+                list: document.getElementById('screen-list')
+            },
+            btnSuggest: document.getElementById('btn-suggest'),
+            btnSuggestAgain: document.getElementById('btn-suggest-again'),
+            btnBack: document.getElementById('btn-back'),
+            btnFavAction: document.getElementById('btn-fav-action'),
+            btnHistory: document.getElementById('btn-history-toggle'),
+            btnFavs: document.getElementById('btn-favorites-toggle'),
+            btnCloseList: document.getElementById('btn-list-close'),
+            resultText: document.getElementById('result-text'),
+            resultCat: document.getElementById('result-category-label'),
+            resultDuration: document.getElementById('result-duration'),
+            listTitle: document.getElementById('list-title'),
+            listContent: document.getElementById('list-content'),
+            catBtns: document.querySelectorAll('.cat-btn')
+        };
+
+        // --- App Logic ---
+        function initIcons() { lucide.createIcons(); }
+
+        function showScreen(name) {
+            Object.values(elements.screens).forEach(s => s.classList.add('hidden'));
+            elements.screens[name].classList.remove('hidden');
+        }
+
+        function suggest() {
+            const pool = activeCategory === 'all' 
+                ? REFRESH_ACTIONS 
+                : REFRESH_ACTIONS.filter(a => a.category === activeCategory);
+            
+            let pick = pool[Math.floor(Math.random() * pool.length)];
+            if (currentAction && pool.length > 1) {
+                while(pick.id === currentAction.id) pick = pool[Math.floor(Math.random() * pool.length)];
+            }
+            currentAction = pick;
+            
+            // Add to history
+            history = [pick, ...history.filter(h => h.id !== pick.id).slice(0, 19)];
+            localStorage.setItem('ref-hist', JSON.stringify(history));
+
+            updateResultUI();
+            showScreen('result');
+        }
+
+        function updateResultUI() {
+            elements.resultText.textContent = currentAction.text;
+            elements.resultCat.textContent = CATEGORY_LABELS[currentAction.category];
+            elements.resultDuration.textContent = currentAction.duration;
+            
+            const iconWrap = document.getElementById('result-category-icon');
+            iconWrap.innerHTML = `<i data-lucide="${CATEGORY_ICONS[currentAction.category]}" class="w-5 h-5"></i>`;
+            
+            updateFavoriteBtn();
+            initIcons();
+        }
+
+        function updateFavoriteBtn() {
+            const isFav = favorites.includes(currentAction.id);
+            const icon = document.getElementById('icon-fav');
+            if (isFav) {
+                icon.classList.add('fill-red-400', 'text-red-400');
+            } else {
+                icon.classList.remove('fill-red-400', 'text-red-400');
+            }
+        }
+
+        function toggleFavorite(id) {
+            if (favorites.includes(id)) favorites = favorites.filter(f => f !== id);
+            else favorites.push(id);
+            localStorage.setItem('ref-favs', JSON.stringify(favorites));
+        }
+
+        function renderHistory() {
+            elements.listTitle.innerHTML = `<i data-lucide="history" class="w-6 h-6"></i> 最近の提案`;
+            elements.listContent.innerHTML = history.length 
+                ? history.map(h => `<div class="p-4 bg-stone-50 rounded-xl flex justify-between items-center"><p class="font-serif text-lg">${h.text}</p></div>`).join('')
+                : `<p class="text-stone-400 text-center py-10">まだありません</p>`;
+            showScreen('list');
+            initIcons();
+        }
+
+        function renderFavorites() {
+            elements.listTitle.innerHTML = `<i data-lucide="heart" class="w-6 h-6 text-red-500 fill-red-500"></i> お気に入り`;
+            const favItems = favorites.map(id => REFRESH_ACTIONS.find(a => a.id === id)).filter(Boolean);
+            elements.listContent.innerHTML = favItems.length 
+                ? favItems.map(h => `<div class="p-4 bg-stone-50 rounded-xl flex justify-between items-center"><p class="font-serif text-lg">${h.text}</p></div>`).join('')
+                : `<p class="text-stone-400 text-center py-10">まだありません</p>`;
+            showScreen('list');
+            initIcons();
+        }
+
+        // --- Listeners ---
+        elements.btnSuggest.onclick = suggest;
+        elements.btnSuggestAgain.onclick = suggest;
+        elements.btnBack.onclick = () => showScreen('start');
+        elements.btnCloseList.onclick = () => showScreen('start');
+        elements.btnHistory.onclick = renderHistory;
+        elements.btnFavs.onclick = renderFavorites;
+        
+        elements.btnFavAction.onclick = () => {
+            toggleFavorite(currentAction.id);
+            updateFavoriteBtn();
+        };
+
+        elements.catBtns.forEach(btn => {
+            btn.onclick = () => {
+                activeCategory = btn.dataset.cat;
+                elements.catBtns.forEach(b => {
+                   b.classList.remove('bg-olive', 'text-white', 'border-olive');
+                   b.classList.add('bg-white', 'text-stone-600', 'border-stone-200');
+                });
+                btn.classList.add('bg-olive', 'text-white', 'border-olive');
+                btn.classList.remove('bg-white', 'text-stone-600', 'border-stone-200');
+            };
+        });
+
+        // Start
+        initIcons();
+    </script>
+</body>
+</html>

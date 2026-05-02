@@ -1,0 +1,6 @@
+{
+  "name": "Refresh Hour",
+  "description": "A simple app to suggest 50 different ways to refresh your mind and body in one hour, saving your progress locally.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
